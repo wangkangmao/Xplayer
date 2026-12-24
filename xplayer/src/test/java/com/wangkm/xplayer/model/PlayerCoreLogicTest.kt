@@ -10,13 +10,14 @@ class PlayerCoreLogicTest {
 
     @Test fun speed_nextCyclesThroughSteps() {
         assertEquals(1.25f, PlaybackSpeed.next(1.0f))
-        assertEquals(0.5f, PlaybackSpeed.next(2.0f))
+        assertEquals(2.5f, PlaybackSpeed.next(2.0f))
+        assertEquals(0.25f, PlaybackSpeed.next(4.0f))
         assertEquals(1.0f, PlaybackSpeed.next(0.9f)) // 非法值吸附到最近档
     }
 
     @Test fun speed_clampAndFormat() {
-        assertEquals(2.0f, PlaybackSpeed.clamp(3f))
-        assertEquals(0.5f, PlaybackSpeed.clamp(0.1f))
+        assertEquals(4.0f, PlaybackSpeed.clamp(9f))
+        assertEquals(0.25f, PlaybackSpeed.clamp(0.1f))
         assertEquals("1.0x", PlaybackSpeed.format(1f))
         assertEquals("1.25x", PlaybackSpeed.format(1.25f))
     }

@@ -46,5 +46,6 @@ dependencies {
     api "androidx.media3:media3-exoplayer-dash:1.11.2"
     api "androidx.media3:media3-exoplayer-hls:1.11.2"
     api "androidx.media3:media3-exoplayer-rtsp:1.11.2"
+    api "androidx.media3:media3-session:1.11.2"//后台播放 MediaSessionService
     //以下为可选依赖，请根据需要实现
 }
