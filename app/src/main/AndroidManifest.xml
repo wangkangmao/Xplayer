@@ -79,6 +79,8 @@
         <activity
             android:name=".ui.activity.VideoPlayerActivity"
             android:exported="false"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode"
             android:theme="@style/Theme.Xplayer">
         </activity>
         

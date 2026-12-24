@@ -5,24 +5,34 @@ import android.content.res.AssetFileDescriptor;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 
-import com.google.android.exoplayer2.DefaultRenderersFactory;
-import com.google.android.exoplayer2.ExoPlayer;
-import com.google.android.exoplayer2.PlaybackException;
-import com.google.android.exoplayer2.PlaybackParameters;
-import com.google.android.exoplayer2.Player;
-import com.google.android.exoplayer2.source.DefaultMediaSourceFactory;
-import com.google.android.exoplayer2.video.VideoSize;
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.TrackSelectionOverride;
+import androidx.media3.common.TrackSelectionParameters;
+import androidx.media3.common.Tracks;
+import androidx.media3.common.PlaybackParameters;
+import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import com.wangkm.exo.media.ExoMediaSourceHelper;
 import com.wangkm.xplayer.base.AbstractMediaPlayer;
 import com.wangkm.xplayer.media.IMediaPlayer;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 /**
  * created by wangkm
  * Desc:EXO解码器示例
  */
+@UnstableApi
 public class ExoMediaPlayer extends AbstractMediaPlayer implements Player.Listener {
 
     private ExoPlayer mMediaPlayer;
@@ -210,6 +220,75 @@ public class ExoMediaPlayer extends AbstractMediaPlayer implements Player.Listen
             mMediaPlayer.release();
         }
         super.release();
+    }
+
+
+    //==========================================轨道（音轨/字幕轨）==========================================
+
+    /** 一条可选轨道的描述，供宿主 UI 展示与选择。 */
+    public static final class TrackInfo {
+        public final int groupIndex;
+        public final int trackIndex;
+        public final int trackType; // C.TRACK_TYPE_AUDIO / C.TRACK_TYPE_TEXT
+        public final String language;
+        public final String label;
+        public final boolean selected;
+        public final boolean supported;
+
+        TrackInfo(int groupIndex, int trackIndex, int trackType, String language,
+                  String label, boolean selected, boolean supported) {
+            this.groupIndex = groupIndex;
+            this.trackIndex = trackIndex;
+            this.trackType = trackType;
+            this.language = language;
+            this.label = label;
+            this.selected = selected;
+            this.supported = supported;
+        }
+    }
+
+    /** 列出指定类型的轨道，如 C.TRACK_TYPE_AUDIO（音轨）、C.TRACK_TYPE_TEXT（字幕轨）。 */
+    public List<TrackInfo> getTracks(int trackType) {
+        if (mMediaPlayer == null) return Collections.emptyList();
+        List<TrackInfo> result = new ArrayList<>();
+        List<Tracks.Group> groups = mMediaPlayer.getCurrentTracks().getGroups();
+        for (int g = 0; g < groups.size(); g++) {
+            Tracks.Group group = groups.get(g);
+            if (group.getType() != trackType) continue;
+            for (int i = 0; i < group.length; i++) {
+                Format format = group.getTrackFormat(i);
+                result.add(new TrackInfo(g, i, trackType, format.language, format.label,
+                        group.isTrackSelected(i), group.isTrackSupported(i)));
+            }
+        }
+        return result;
+    }
+
+    public List<TrackInfo> getAudioTracks() { return getTracks(C.TRACK_TYPE_AUDIO); }
+
+    public List<TrackInfo> getSubtitleTracks() { return getTracks(C.TRACK_TYPE_TEXT); }
+
+    /** 选择一条轨道（音轨或字幕轨）。 */
+    public void selectTrack(TrackInfo track) {
+        if (mMediaPlayer == null || track == null) return;
+        List<Tracks.Group> groups = mMediaPlayer.getCurrentTracks().getGroups();
+        if (track.groupIndex < 0 || track.groupIndex >= groups.size()) return;
+        TrackSelectionParameters params = mMediaPlayer.getTrackSelectionParameters()
+                .buildUpon()
+                .setOverrideForType(new TrackSelectionOverride(
+                        groups.get(track.groupIndex).getMediaTrackGroup(), track.trackIndex))
+                .build();
+        mMediaPlayer.setTrackSelectionParameters(params);
+    }
+
+    /** 关闭字幕轨。 */
+    public void disableSubtitles() {
+        if (mMediaPlayer == null) return;
+        TrackSelectionParameters params = mMediaPlayer.getTrackSelectionParameters()
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .build();
+        mMediaPlayer.setTrackSelectionParameters(params);
     }
 
     //==========================================EXO解码器回调=========================================

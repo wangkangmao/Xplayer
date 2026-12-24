@@ -17,7 +17,37 @@ import java.io.IOException
  * 3. 支持多语言翻译
  * 4. 字幕时间轴同步
  */
-class SubtitleAIProcessor(private val context: Context) {
+/**
+ * 语音识别引擎接口。真实引擎（如端侧 Whisper / 系统 SpeechRecognizer / 云端 ASR）
+ * 实现此接口后注入 [SubtitleAIProcessor]；未注入时生成字幕会明确失败，
+ * 不再用模拟数据冒充识别结果。
+ */
+interface SpeechRecognitionEngine {
+    /** 引擎名称，用于日志与 UI 标注。 */
+    val name: String
+    suspend fun transcribe(
+        audioFile: File,
+        config: SubtitleAIProcessor.SubtitleConfig
+    ): List<SubtitleAIProcessor.RawTranscription>
+}
+
+/** 演示用模拟引擎：仅供 UI 演示，输出为固定文案，不是真实识别。 */
+class DemoSpeechRecognitionEngine : SpeechRecognitionEngine {
+    override val name: String = "demo-mock"
+    override suspend fun transcribe(
+        audioFile: File,
+        config: SubtitleAIProcessor.SubtitleConfig
+    ): List<SubtitleAIProcessor.RawTranscription> = listOf(
+        SubtitleAIProcessor.RawTranscription(0L, 3000L, "[演示] 欢迎使用智能播放器", 0.95f),
+        SubtitleAIProcessor.RawTranscription(3500L, 7000L, "[演示] 这里是AI生成的字幕功能演示", 0.92f),
+        SubtitleAIProcessor.RawTranscription(7500L, 12000L, "[演示] 支持多种语言识别和翻译", 0.88f)
+    )
+}
+
+class SubtitleAIProcessor(
+    private val context: Context,
+    private val speechEngine: SpeechRecognitionEngine? = null
+) {
     
     companion object {
         private const val TAG = "SubtitleAIProcessor"
@@ -111,8 +141,8 @@ class SubtitleAIProcessor(private val context: Context) {
             
             extractor.selectTrack(audioTrackIndex)
             
-            // 这里应该使用FFmpeg或其他库进行实际的音频提取
-            // 为了演示，我们创建一个占位文件
+            // 待实现：需用 MediaCodec 解码为 PCM/WAV 后再喂给识别引擎。
+            // 当前仅创建占位文件，真实引擎接入前请勿据此判断识别效果。
             outputFile.createNewFile()
             
             Log.d(TAG, "音频提取完成: ${outputFile.absolutePath}")
@@ -130,19 +160,14 @@ class SubtitleAIProcessor(private val context: Context) {
     private suspend fun performSpeechRecognition(
         audioFile: File,
         config: SubtitleConfig
-    ): List<RawTranscription> = withContext(Dispatchers.IO) {
-        // 这里集成真实的语音识别API
-        // 例如：Google Speech-to-Text, Azure Speech, 或本地模型
-        
-        // 模拟数据，实际实现时替换为真实API调用
-        val mockResults = listOf(
-            RawTranscription(0L, 3000L, "欢迎使用智能播放器", 0.95f),
-            RawTranscription(3500L, 7000L, "这里是AI生成的字幕功能演示", 0.92f),
-            RawTranscription(7500L, 12000L, "支持多种语言识别和翻译", 0.88f)
-        )
-        
-        Log.d(TAG, "语音识别完成，识别到${mockResults.size}个片段")
-        mockResults
+    ): List<RawTranscription> {
+        val engine = speechEngine
+            ?: throw IllegalStateException(
+                "未配置语音识别引擎：请注入 SpeechRecognitionEngine 实现（如端侧 Whisper），" +
+                    "或显式使用 DemoSpeechRecognitionEngine 进行演示"
+            )
+        Log.d(TAG, "使用语音识别引擎: ${engine.name}")
+        return engine.transcribe(audioFile, config)
     }
     
     /**
@@ -170,20 +195,9 @@ class SubtitleAIProcessor(private val context: Context) {
         sourceLanguage: String,
         targetLanguage: String
     ): List<SubtitleItem> = withContext(Dispatchers.IO) {
-        // 这里集成翻译API，如Google Translate, DeepL等
-        // 为了演示，返回模拟翻译结果
-        
-        val translationMap = mapOf(
-            "欢迎使用智能播放器" to "Welcome to Smart Player",
-            "这里是AI生成的字幕功能演示" to "This is AI-generated subtitle feature demo",
-            "支持多种语言识别和翻译" to "Supports multiple language recognition and translation"
-        )
-        
-        subtitles.map { subtitle ->
-            subtitle.copy(
-                text = translationMap[subtitle.text] ?: subtitle.text
-            )
-        }
+        // 翻译引擎尚未接入（待实现）：原样返回并记录日志，不用模拟译文冒充。
+        Log.w(TAG, "翻译功能待实现：$sourceLanguage -> $targetLanguage，返回原文")
+        subtitles
     }
     
     /**
@@ -208,11 +222,14 @@ class SubtitleAIProcessor(private val context: Context) {
     ): Result<File> = withContext(Dispatchers.IO) {
         try {
             val outputFile = File(outputPath)
-            val content = when (format) {
-                SubtitleFormat.SRT -> generateSRTContent(subtitles)
-                SubtitleFormat.VTT -> generateVTTContent(subtitles)
-                SubtitleFormat.ASS -> generateASSContent(subtitles)
-            }
+            val content = SubtitleExporter.export(
+                subtitles,
+                when (format) {
+                    SubtitleFormat.SRT -> SubtitleExporter.Format.SRT
+                    SubtitleFormat.VTT -> SubtitleExporter.Format.VTT
+                    SubtitleFormat.ASS -> SubtitleExporter.Format.ASS
+                }
+            )
             
             outputFile.writeText(content, Charsets.UTF_8)
             Log.d(TAG, "字幕文件导出成功: $outputPath")
@@ -224,90 +241,8 @@ class SubtitleAIProcessor(private val context: Context) {
         }
     }
     
-    /**
-     * 生成SRT格式字幕内容
-     */
-    private fun generateSRTContent(subtitles: List<SubtitleItem>): String {
-        return subtitles.mapIndexed { index, subtitle ->
-            val startTime = formatSRTTime(subtitle.startTime)
-            val endTime = formatSRTTime(subtitle.endTime)
-            "${index + 1}\n$startTime --> $endTime\n${subtitle.text}\n"
-        }.joinToString("\n")
-    }
-    
-    /**
-     * 生成VTT格式字幕内容
-     */
-    private fun generateVTTContent(subtitles: List<SubtitleItem>): String {
-        val header = "WEBVTT\n\n"
-        val content = subtitles.map { subtitle ->
-            val startTime = formatVTTTime(subtitle.startTime)
-            val endTime = formatVTTTime(subtitle.endTime)
-            "$startTime --> $endTime\n${subtitle.text}\n"
-        }.joinToString("\n")
-        return header + content
-    }
-    
-    /**
-     * 生成ASS格式字幕内容
-     */
-    private fun generateASSContent(subtitles: List<SubtitleItem>): String {
-        val header = """
-            [Script Info]
-            Title: AI Generated Subtitles
-            ScriptType: v4.00+
-            
-            [V4+ Styles]
-            Format: Name, Fontname, Fontsize, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-            Style: Default,Arial,20,0,0,0,0,100,100,0,0,1,2,0,2,10,10,10,1
-            
-            [Events]
-            Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-            
-        """.trimIndent()
-        
-        val content = subtitles.map { subtitle ->
-            val startTime = formatASSTime(subtitle.startTime)
-            val endTime = formatASSTime(subtitle.endTime)
-            "Dialogue: 0,$startTime,$endTime,Default,,0,0,0,,${subtitle.text}"
-        }.joinToString("\n")
-        
-        return header + content
-    }
-    
-    /**
-     * 格式化SRT时间格式
-     */
-    private fun formatSRTTime(milliseconds: Long): String {
-        val totalSeconds = milliseconds / 1000
-        val hours = totalSeconds / 3600
-        val minutes = (totalSeconds % 3600) / 60
-        val seconds = totalSeconds % 60
-        val ms = milliseconds % 1000
-        return "%02d:%02d:%02d,%03d".format(hours, minutes, seconds, ms)
-    }
-    
-    /**
-     * 格式化VTT时间格式
-     */
-    private fun formatVTTTime(milliseconds: Long): String {
-        return formatSRTTime(milliseconds).replace(',', '.')
-    }
-    
-    /**
-     * 格式化ASS时间格式
-     */
-    private fun formatASSTime(milliseconds: Long): String {
-        val totalSeconds = milliseconds / 1000
-        val hours = totalSeconds / 3600
-        val minutes = (totalSeconds % 3600) / 60
-        val seconds = totalSeconds % 60
-        val centiseconds = (milliseconds % 1000) / 10
-        return "%d:%02d:%02d.%02d".format(hours, minutes, seconds, centiseconds)
-    }
-    
     // 内部数据类
-    private data class RawTranscription(
+    data class RawTranscription(
         val startTime: Long,
         val endTime: Long,
         val text: String,
