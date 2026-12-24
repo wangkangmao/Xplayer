@@ -29,6 +29,8 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import com.wangkm.player.ai.SmartPlayerManager
 import com.wangkm.player.ui.compose.SmartPlayerScreen
+import com.wangkm.player.ui.compose.LibraryScreen
+import com.wangkm.player.ui.compose.PlayerScreen
 import com.wangkm.xplayer.widget.VideoPlayer
 
 /**
@@ -151,23 +153,37 @@ private fun SmartVideoPlayerContent(
     val context = LocalContext.current
     
     var showPlayerView by remember { mutableStateOf(false) }
+    var showLibrary by remember { mutableStateOf(false) }
     var currentVideoPath by remember { mutableStateOf("") }
+    var currentTitle by remember { mutableStateOf("") }
     
-    if (uiState.isFullScreen) {
+    if (showLibrary) {
+        LibraryScreen(
+            onPlay = { uri, title ->
+                currentVideoPath = uri; currentTitle = title
+                showLibrary = false; showPlayerView = true
+                viewModel.updateVideoPath(uri)
+            },
+            onBack = { showLibrary = false }
+        )
+    } else if (uiState.isFullScreen) {
         // 全屏播放器界面
-        FullScreenPlayerView(
+        PlayerScreen(
             videoPath = currentVideoPath,
-            smartPlayerManager = smartPlayerManager,
+            title = currentTitle.ifBlank { currentVideoPath.substringAfterLast('/') },
+            modifier = Modifier.fillMaxSize(),
             onPlayerCreated = onVideoPlayerCreated,
-            onExitFullScreen = { onFullScreenToggle(false) },
-            onShowSettings = { viewModel.toggleSettings(true) },
-            viewModel = viewModel
+            onExit = { onFullScreenToggle(false) }
         )
     } else {
         // 普通界面
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
+            Row(modifier = Modifier.fillMaxWidth().padding(8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly) {
+                Button(onClick = { showLibrary = true }) { Text("媒体库 / 历史") }
+            }
             // 智能功能控制面板
             SmartPlayerScreen(
                 modifier = Modifier.weight(1f),
@@ -199,14 +215,14 @@ private fun SmartVideoPlayerContent(
             
             // 视频播放器视图（如果选择了视频）
             if (showPlayerView && currentVideoPath.isNotEmpty()) {
-                SmartVideoPlayerView(
+                PlayerScreen(
                     videoPath = currentVideoPath,
-                    smartPlayerManager = smartPlayerManager,
+                    title = currentTitle.ifBlank { currentVideoPath.substringAfterLast('/') },
+                    modifier = Modifier.fillMaxWidth().height(260.dp),
                     onPlayerCreated = onVideoPlayerCreated,
-                    onFullScreenRequest = { onFullScreenToggle(true) },
-                    onShowSettings = { viewModel.toggleSettings(true) },
-                    modifier = Modifier.height(200.dp)
+                    onExit = { showPlayerView = false }
                 )
+                TextButton(onClick = { onFullScreenToggle(true) }) { Text("全屏播放") }
             }
         }
     }
