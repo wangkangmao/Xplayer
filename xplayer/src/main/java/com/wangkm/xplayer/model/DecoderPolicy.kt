@@ -25,9 +25,10 @@ object DecoderPolicy {
     fun preferredFor(uri: String): Decoder {
         val lower = uri.lowercase().substringBefore('?').substringBefore('#')
         return when {
-            lower.endsWith(".m3u8") || lower.endsWith(".mpd") -> Decoder.MEDIA3
+            // 协议优先于扩展名：rtmp 拉流走 IJK、rtsp 走 Media3，不受路径后缀影响
             lower.startsWith("rtsp://") -> Decoder.MEDIA3
             lower.startsWith("rtmp://") || lower.startsWith("rtmps://") -> Decoder.IJK
+            lower.endsWith(".m3u8") || lower.endsWith(".mpd") -> Decoder.MEDIA3
             lower.endsWith(".rmvb") || lower.endsWith(".rm") ||
                 lower.endsWith(".flv") || lower.endsWith(".avi") ||
                 lower.endsWith(".wmv") || lower.endsWith(".asf") -> Decoder.IJK

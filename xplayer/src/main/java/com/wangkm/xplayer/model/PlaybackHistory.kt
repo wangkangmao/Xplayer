@@ -66,8 +66,16 @@ class PlaybackHistory(private val maxEntries: Int = DEFAULT_MAX) {
                 val pos = parts[2].toLongOrNull() ?: return@forEach
                 val dur = parts[3].toLongOrNull() ?: return@forEach
                 val at = parts[4].toLongOrNull() ?: return@forEach
-                history.entries.add(HistoryEntry(unescape(parts[0]), unescape(parts[1]), pos, dur, at))
+                history.entries.add(HistoryEntry(unescape(parts[0]), unescape(parts[1]),
+                    pos.coerceAtLeast(0), dur, at))
             }
+            // 同 uri 去重保留最新一条，并按上限裁剪最旧的（与 record 口径一致）
+            val deduped = history.entries.groupBy { it.uri }
+                .values.map { group -> group.maxByOrNull { it.lastPlayedAtMs }!! }
+                .sortedByDescending { it.lastPlayedAtMs }
+                .take(maxEntries.coerceAtLeast(0))
+            history.entries.clear()
+            history.entries.addAll(deduped)
             return history
         }
 

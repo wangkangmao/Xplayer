@@ -75,7 +75,8 @@ object MediaLibrary {
         val units = arrayOf("B", "KB", "MB", "GB", "TB")
         var value = bytes.toDouble(); var idx = 0
         while (value >= 1024 && idx < units.lastIndex) { value /= 1024; idx++ }
-        return if (idx == 0) "$bytes B" else "%.1f %s".format(value, units[idx])
+        return if (idx == 0) "$bytes B"
+               else "%.1f %s".format(java.util.Locale.ROOT, value, units[idx])
     }
 
     /**
@@ -85,8 +86,8 @@ object MediaLibrary {
     fun findMatchingSubtitle(videoName: String, subtitleNames: List<String>): String? {
         val base = displayName(videoName).lowercase()
         val subs = subtitleNames.filter { isSubtitle(it) }
+        // 只接受同名或「同名.语言」形式，避免 movie2.srt 被误配给 movie.mkv
         return subs.firstOrNull { displayName(it).lowercase() == base }
             ?: subs.firstOrNull { displayName(it).lowercase().startsWith("$base.") }
-            ?: subs.firstOrNull { displayName(it).lowercase().startsWith(base) }
     }
 }

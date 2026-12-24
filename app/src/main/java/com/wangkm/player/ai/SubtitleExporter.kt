@@ -40,21 +40,25 @@ object SubtitleExporter {
 
         """.trimIndent()
         return header + subtitles.joinToString("\n") { s ->
-            "Dialogue: 0,${assTime(s.startTime)},${assTime(s.endTime)},Default,,0,0,0,,${s.text}"
+            // ASS 每条字幕占一行，文本内换行转义为 \N，逗号在 Text 字段内合法不转义
+            val text = s.text.replace("\r\n", "\\N").replace("\n", "\\N").replace("\r", "\\N")
+            "Dialogue: 0,${assTime(s.startTime)},${assTime(s.endTime)},Default,,0,0,0,,$text"
         }
     }
 
     fun srtTime(milliseconds: Long): String {
-        val totalSeconds = milliseconds / 1000
-        return "%02d:%02d:%02d,%03d".format(
-            totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60, milliseconds % 1000
+        val ms = milliseconds.coerceAtLeast(0)
+        val totalSeconds = ms / 1000
+        return "%02d:%02d:%02d,%03d".format(java.util.Locale.ROOT,
+            totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60, ms % 1000
         )
     }
 
     fun assTime(milliseconds: Long): String {
-        val totalSeconds = milliseconds / 1000
-        return "%d:%02d:%02d.%02d".format(
-            totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60, (milliseconds % 1000) / 10
+        val ms = milliseconds.coerceAtLeast(0)
+        val totalSeconds = ms / 1000
+        return "%d:%02d:%02d.%02d".format(java.util.Locale.ROOT,
+            totalSeconds / 3600, (totalSeconds % 3600) / 60, totalSeconds % 60, (ms % 1000) / 10
         )
     }
 }

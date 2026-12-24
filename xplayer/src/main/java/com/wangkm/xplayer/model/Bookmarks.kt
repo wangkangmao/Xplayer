@@ -11,14 +11,15 @@ class Bookmarks {
 
     /** 添加书签：同视频 1 秒内的已有书签视为重复，更新其备注而非新增。 */
     fun add(uri: String, positionMs: Long, label: String = "", nowMs: Long = 0): Bookmark {
+        val pos = positionMs.coerceAtLeast(0)
         val list = byUri.getOrPut(uri) { mutableListOf() }
-        val existing = list.firstOrNull { kotlin.math.abs(it.positionMs - positionMs) < 1000 }
+        val existing = list.firstOrNull { kotlin.math.abs(it.positionMs - pos) < 1000 }
         if (existing != null) {
             val updated = existing.copy(label = label.ifBlank { existing.label })
             list[list.indexOf(existing)] = updated
             return updated
         }
-        val bookmark = Bookmark(positionMs.coerceAtLeast(0), label, nowMs)
+        val bookmark = Bookmark(pos, label, nowMs)
         list.add(bookmark)
         list.sortBy { it.positionMs }
         return bookmark
@@ -57,7 +58,7 @@ class Bookmarks {
                 val pos = p[1].toLongOrNull() ?: return@forEach
                 val at = p[3].toLongOrNull() ?: return@forEach
                 bookmarks.byUri.getOrPut(unesc(p[0])) { mutableListOf() }
-                    .add(Bookmark(pos, unesc(p[2]), at))
+                    .add(Bookmark(pos.coerceAtLeast(0), unesc(p[2]), at))
             }
             bookmarks.byUri.values.forEach { it.sortBy { b -> b.positionMs } }
             return bookmarks

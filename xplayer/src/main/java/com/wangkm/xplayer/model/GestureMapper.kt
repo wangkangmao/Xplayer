@@ -47,11 +47,13 @@ object GestureMapper {
         return if (durationMs > 0) target.coerceIn(0, durationMs) else target.coerceAtLeast(0)
     }
 
-    /** 进度变化文案，如 +00:15 / -01:30。 */
+    /** 进度变化文案，如 +00:15 / -01:30 / +1:30:00（超 1 小时带小时位）。 */
     fun seekDeltaLabel(deltaMs: Long): String {
         val sign = if (deltaMs >= 0) "+" else "-"
         val totalSec = kotlin.math.abs(deltaMs) / 1000
-        return "%s%02d:%02d".format(sign, totalSec / 60, totalSec % 60)
+        val h = totalSec / 3600; val m = (totalSec % 3600) / 60; val s = totalSec % 60
+        return if (h > 0) "%s%d:%02d:%02d".format(sign, h, m, s)
+               else "%s%02d:%02d".format(sign, m, s)
     }
 
     /** 双击区域判定：左 1/3 快退、右 1/3 快进、中间播放/暂停。 */

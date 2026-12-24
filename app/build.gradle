@@ -135,4 +135,7 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer-hls:1.11.2"//支持HLS内容
     implementation "androidx.media3:media3-exoplayer-rtsp:1.11.2"
     implementation "androidx.constraintlayout:constraintlayout:2.2.0"
+
+    // 单元测试（此前缺失，app/src/test 下的测试在 Gradle 下无法编译）
+    testImplementation 'junit:junit:4.13.2'
 }

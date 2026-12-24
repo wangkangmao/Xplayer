@@ -14,8 +14,9 @@ object PlaybackSpeed {
     /** 长按加速倍率（在当前倍速基础上，封顶 4x）。 */
     const val LONG_PRESS_BOOST: Float = 2.0f
 
-    /** 把任意倍速钳制到支持范围。 */
-    fun clamp(speed: Float): Float = speed.coerceIn(STEPS.first(), STEPS.last())
+    /** 把任意倍速钳制到支持范围；NaN 回退默认档，避免污染播放器倍速。 */
+    fun clamp(speed: Float): Float =
+        if (speed.isNaN()) DEFAULT else speed.coerceIn(STEPS.first(), STEPS.last())
 
     /** 返回当前倍速的下一档，超过最高档回到最低档；非法值先吸附到最近档位。 */
     fun next(current: Float): Float {
@@ -30,8 +31,10 @@ object PlaybackSpeed {
                else STEPS[(idx - 1 + STEPS.size) % STEPS.size]
     }
 
-    /** 吸附到最近的档位。 */
-    fun nearest(speed: Float): Float = STEPS.minByOrNull { kotlin.math.abs(it - speed) } ?: DEFAULT
+    /** 吸附到最近的档位；NaN 回退默认档。 */
+    fun nearest(speed: Float): Float =
+        if (speed.isNaN()) DEFAULT
+        else STEPS.minByOrNull { kotlin.math.abs(it - speed) } ?: DEFAULT
 
     /** 长按加速时的实际倍速：当前倍速 * 2，封顶 4x；松开后恢复原倍速由调用方处理。 */
     fun boosted(current: Float): Float = clamp(current * LONG_PRESS_BOOST)

@@ -47,12 +47,13 @@ object StreamUrl {
         if (raw.contains(' ')) {
             return Parsed(raw, protocol, StreamType.UNKNOWN, host, false, "地址包含空格，请检查")
         }
+        // 类型按路径判断（剥掉 query/fragment），避免 ?next=live.m3u8 把 mp4 误判为 HLS
+        val path = lower.substringBefore('?').substringBefore('#')
         val type = when {
-            lower.contains(".m3u8") -> StreamType.HLS
-            lower.contains(".mpd") -> StreamType.DASH
+            path.endsWith(".m3u8") -> StreamType.HLS
+            path.endsWith(".mpd") -> StreamType.DASH
             protocol == Protocol.RTSP || protocol == Protocol.RTMP -> StreamType.LIVE_UNKNOWN
-            MediaLibrary.isVideo(raw.substringBefore('?').substringBefore('#')) ->
-                StreamType.PROGRESSIVE
+            MediaLibrary.isVideo(path) -> StreamType.PROGRESSIVE
             else -> StreamType.UNKNOWN
         }
         return Parsed(raw, protocol, type, host, true, null)

@@ -28,7 +28,7 @@ object TimeJump {
             val (h, m, s) = if (nums.size == 3) Triple(nums[0], nums[1], nums[2])
                             else Triple(0L, nums[0], nums[1])
             if (m >= 60 || s >= 60) return null
-            return ((h * 60 + m) * 60 + s) * 1000
+            return secondsToMs(h, m, s)
         }
 
         // 组合单位 1h30m / 5m / 90s
@@ -36,20 +36,28 @@ object TimeJump {
         unitRegex.matchEntire(text)?.let { match ->
             val (h, m, s) = match.destructured
             if (h.isEmpty() && m.isEmpty() && s.isEmpty()) return null
-            return ((h.toLongOrNull() ?: 0) * 3600 +
-                    (m.toLongOrNull() ?: 0) * 60 +
-                    (s.toLongOrNull() ?: 0)) * 1000
+            return secondsToMs(h.toLongOrNull() ?: 0, m.toLongOrNull() ?: 0,
+                s.toLongOrNull() ?: 0)
         }
 
         // 纯数字按秒
         val seconds = text.toLongOrNull() ?: return null
         if (seconds < 0) return null
-        return seconds * 1000
+        return secondsToMs(0, 0, seconds)
     }
 
     /** 解析并钳制到 [0, durationMs]（时长未知只钳下限），无法解析返回 null。 */
     fun parseClamped(input: String, durationMs: Long): Long? {
         val ms = parse(input, durationMs) ?: return null
         return if (durationMs > 0) ms.coerceIn(0, durationMs) else ms.coerceAtLeast(0)
+    }
+
+    /** h/m/s 换算毫秒，溢出（超大输入）返回 null 而非回绕成负数/乱值。 */
+    private fun secondsToMs(h: Long, m: Long, s: Long): Long? = try {
+        Math.multiplyExact(
+            Math.addExact(Math.addExact(Math.multiplyExact(h, 3600L),
+                Math.multiplyExact(m, 60L)), s), 1000L)
+    } catch (e: ArithmeticException) {
+        null
     }
 }

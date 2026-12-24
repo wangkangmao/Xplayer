@@ -14,7 +14,7 @@ class SleepTimer {
 
     /** 以 [nowMs] 为起点开启 [minutes] 分钟定时；minutes<=0 视为关闭。 */
     fun start(nowMs: Long, minutes: Int) {
-        deadlineMs = if (minutes <= 0) 0L else nowMs + minutes * 60_000L
+        deadlineMs = if (minutes <= 0) 0L else nowMs + minutes.toLong() * 60_000L
     }
 
     fun cancel() { deadlineMs = 0L }
