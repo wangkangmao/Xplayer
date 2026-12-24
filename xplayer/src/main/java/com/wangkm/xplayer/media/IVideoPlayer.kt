@@ -13,6 +13,7 @@ import com.wangkm.xplayer.interfaces.IRenderView
 import com.wangkm.xplayer.listener.OnMediaEventListener
 import com.wangkm.xplayer.manager.IVideoManager
 import com.wangkm.xplayer.media.core.MediaPlayerFactory
+import com.wangkm.xplayer.model.PlaybackSpeed
 import com.wangkm.xplayer.model.PlayerState
 import com.wangkm.xplayer.utils.AudioFocus
 import com.wangkm.xplayer.utils.AudioFocus.OnAudioFocusListener
@@ -152,6 +153,7 @@ class IVideoPlayer : OnMediaEventListener, OnAudioFocusListener {
             }
             //设置播放参数
             mMediaPlayer!!.setBufferTimeMax(2.0f)
+            mMediaPlayer!!.setSpeed(playbackSpeed)
             mMediaPlayer!!.setTimeout(mPrepareTimeout.toLong(), mReadTimeout.toLong())
             initTextureView(videoPlayer.context)
             attachedVideoView(videoPlayer)
@@ -652,8 +654,19 @@ class IVideoPlayer : OnMediaEventListener, OnAudioFocusListener {
      * 设置倍速播放
      * @param speed
      */
+    /** 当前倍速，切换解码器/重建播放器后自动恢复。 */
+    var playbackSpeed: Float = PlaybackSpeed.DEFAULT
+        private set
+
     fun setSpeed(speed: Float) {
-        if (null != mMediaPlayer) mMediaPlayer!!.setSpeed(speed)
+        playbackSpeed = PlaybackSpeed.clamp(speed)
+        if (null != mMediaPlayer) mMediaPlayer!!.setSpeed(playbackSpeed)
+    }
+
+    /** 循环切换到下一倍速档位，返回新倍速。 */
+    fun cycleSpeed(): Float {
+        setSpeed(PlaybackSpeed.next(playbackSpeed))
+        return playbackSpeed
     }
 
     /**

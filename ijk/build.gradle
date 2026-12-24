@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace 'com.wangkm.ijk'
-    compileSdk 34
-    buildToolsVersion "34.0.0"
+    compileSdk 35
+    buildToolsVersion "35.0.0"
 
     defaultConfig {
         minSdkVersion 21
-        targetSdkVersion 34
+        targetSdkVersion 35
         versionCode rootProject.ext.sdk.versionCode
         versionName rootProject.ext.sdk.versionName
     }

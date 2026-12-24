@@ -5,7 +5,7 @@
 ![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-Android-green)
 ![License](https://img.shields.io/badge/license-MIT-blue)、
-![Kotlin](https://img.shields.io/badge/kotlin-1.9.0-purple)
+![Kotlin](https://img.shields.io/badge/kotlin-2.4.21-purple)
 
 ## ✨ 特性亮点
 
@@ -16,11 +16,17 @@
 - **实时处理**: 支持播放过程中的实时AI增强
 
 ### 🎯 播放器核心功能
-- **多解码器支持**: 系统默认、IJKPlayer、ExoPlayer三种解码器
+- **多解码器支持**: 系统默认、IJKPlayer、Media3(ExoPlayer)三种解码器，含按格式选型与失败自动降级策略
 - **多种渲染模式**: TextureView、SurfaceView渲染支持
-- **手势控制**: 支持亮度、音量、进度手势调节
-- **悬浮窗播放**: 支持小窗口悬浮播放
+- **手势控制**: 亮度、音量、进度手势调节，双击快进/快退
+- **悬浮窗/画中画**: 支持小窗口悬浮播放与画中画
 - **多种缩放模式**: 裁剪、拉伸、原始比例等
+- **倍速播放**: 0.25x ~ 4.0x 档位，长按加速
+- **播放列表与记忆播放**: 循环模式、续播、播放历史
+- **后台播放**: MediaSessionService 息屏/后台播放与通知栏控制
+- **睡眠定时器 / A-B循环 / 书签 / 跳转到时间**
+- **字幕**: 音轨/字幕轨切换、字幕样式与延迟设置模型、外挂字幕自动匹配、字幕导出
+- **网络流**: HTTP/HLS/DASH/RTSP/RTMP 地址校验与分类
 
 ### 🎨 现代化界面
 - **Material Design 3**: 采用最新设计规范
@@ -48,16 +54,16 @@
 ## 🚀 快速开始
 
 ### 环境要求
-- Android Studio Arctic Fox+
+- Android Studio 最新稳定版
 - JDK 17+
-- Android SDK 34+
-- Kotlin 1.9.0+
+- Android SDK 35
+- Kotlin 2.4.21
 
 ### 安装步骤
 
 1. **克隆项目**
 ```bash
-git clone https://github.com/your-username/Xplayer.git
+git clone https://github.com/wangkangmao/Xplayer.git
 cd Xplayer
 ```
 
@@ -105,14 +111,19 @@ Xplayer/
 
 | 技术 | 版本 | 用途 |
 |------|------|------|
-| Kotlin | 1.9.0 | 主要开发语言 |
-| Jetpack Compose | 1.5.2 | 现代化UI框架 |
+| Kotlin | 2.4.21 | 主要开发语言 |
+| Jetpack Compose | BOM 2025.09.01 | 现代化UI框架 |
 | TensorFlow Lite | 2.13.0 | AI模型推理 |
-| ExoPlayer | 2.19.1 | 媒体播放 |
+| AndroidX Media3 | 1.11.2 | 媒体播放（ExoPlayer 后继） |
 | IJKPlayer | Latest | 备用播放器 |
-| Coroutines | 1.7.3 | 异步处理 |
+| Coroutines | 1.10.2 | 异步处理 |
 
 ## 🤖 AI功能详解
+
+> ⚠️ 实验性功能，诚实标注：字幕导出（SRT/VTT/ASS）已真实实现并有单元测试；
+> 语音识别通过 `SpeechRecognitionEngine` 接口接入，未注入真实引擎（如端侧 Whisper）时
+> 会明确报错，`DemoSpeechRecognitionEngine` 仅供 UI 演示、输出为固定文案；
+> 音频提取（MediaCodec 解码）与字幕翻译尚待实现。画质/音频增强为实验性框架。
 
 ### 智能字幕生成
 - **语音识别**: 基于TensorFlow Lite的实时语音转文字
@@ -245,21 +256,18 @@ videoPlayer.setRenderViewFactory { context ->
 - 更新相关文档
 
 ### 问题反馈
-- 使用 [GitHub Issues](https://github.com/your-username/Xplayer/issues) 报告问题
+- 使用 [GitHub Issues](https://github.com/wangkangmao/Xplayer/issues) 报告问题
 - 提供详细的重现步骤
 - 包含设备信息和日志
 
 ## 📚 文档资源
 
-- [API文档](docs/api.md)
-- [开发者指南](docs/developer-guide.md)
-- [AI功能详解](docs/ai-features.md)
-- [性能优化](docs/performance.md)
-- [常见问题](docs/faq.md)
+- [技术文章](docs/technical-article.md)
+- API文档 / 开发者指南 / AI功能详解：待补（欢迎贡献）
 
 ## 🏆 版本历史
 
-### v2.0.0 (2024-01-XX)
+### v2.0.0
 - 🎉 全新AI智能功能
 - 🎨 Material Design 3界面重构
 - 🚀 Jetpack Compose UI框架
