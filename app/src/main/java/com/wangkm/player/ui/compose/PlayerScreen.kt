@@ -77,9 +77,9 @@ fun PlayerScreen(
         while (true) {
             delay(500)
             val p = player ?: continue
-            positionMs = p.currentPosition
-            durationMs = p.duration
-            playing = p.isPlaying
+            positionMs = p.getCurrentPosition()
+            durationMs = p.getDuration()
+            playing = p.isPlaying()
             if (!resumed && durationMs > 0) { p.seekTo(resumePos); resumed = true }
             features.onProgress(positionMs, durationMs, System.currentTimeMillis())
             sleepLabel = PlayerUiLogic.sleepTimerLabel(features.sleepTimer, System.currentTimeMillis())
@@ -121,7 +121,7 @@ fun PlayerScreen(
                         onDragStart = { offset ->
                             startX = offset.x; startY = offset.y
                             zone = GestureMapper.Zone.NONE
-                            startPos = player?.currentPosition ?: 0L
+                            startPos = player?.getCurrentPosition() ?: 0L
                             startValue = 0f
                         },
                         onDrag = { change, _ ->

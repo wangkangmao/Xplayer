@@ -1,6 +1,6 @@
 package com.wangkm.player.net;
 
-import com.google.gson.internal.$Gson$Types;
+import com.google.gson.reflect.TypeToken;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -31,7 +31,7 @@ public abstract class OnResultCallBack<T> {
             return String.class;
         }
         ParameterizedType parameterized = (ParameterizedType) superclass;
-        return $Gson$Types.canonicalize(parameterized.getActualTypeArguments()[0]);
+        return TypeToken.get(parameterized.getActualTypeArguments()[0]).getType();
     }
 
     /**

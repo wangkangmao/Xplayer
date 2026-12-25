@@ -67,7 +67,7 @@ public class DanmuParser extends BaseDanmakuParser {
                             float textSize = Float.parseFloat(values[3]);
                             BaseDanmaku item = this.mContext.mDanmakuFactory.createDanmaku(type, this.mContext);
                             if (item != null) {
-                                item.setTime(time);
+                                item.time = time;
                                 item.textSize = textSize * (this.mDispDensity - 0.6F);
                                 item.textColor = color;
                                 item.textShadowColor = color <= -16777216 ? -1 : -16777216;

@@ -6,11 +6,11 @@ plugins {
 
 android {
     namespace 'com.wangkm.exo'
-    compileSdk 35
+    compileSdk 36
     buildToolsVersion "35.0.0"
 
     defaultConfig {
-        minSdkVersion 21
+        minSdkVersion 23
         targetSdkVersion 35
         versionCode rootProject.ext.sdk.versionCode
         versionName rootProject.ext.sdk.versionName
