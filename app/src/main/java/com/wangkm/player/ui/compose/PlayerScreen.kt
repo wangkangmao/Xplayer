@@ -23,7 +23,14 @@ import com.wangkm.player.ui.PlayerPrefs
 import com.wangkm.player.ui.ScreenshotHelper
 import com.wangkm.xplayer.model.*
 import com.wangkm.xplayer.widget.VideoPlayer
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * 播放页 UI 接线：手势（进度/亮度/音量/双击/长按加速）、倍速菜单、睡眠定时、
@@ -46,6 +53,18 @@ fun PlayerScreen(
     var speed by remember { mutableFloatStateOf(prefs.loadSpeed()) }
     var gestureText by remember { mutableStateOf("") }
     var subtitleSettings by remember { mutableStateOf(prefs.loadSubtitleSettings()) }
+    var subtitleTrack by remember { mutableStateOf<SubtitleTrack?>(null) }
+
+    // 自动匹配同目录同名外挂字幕（.srt/.vtt），本地文件才尝试
+    LaunchedEffect(videoPath) {
+        subtitleTrack = withContext(Dispatchers.IO) {
+            SubtitleParser.siblingCandidates(videoPath)
+                .map { File(it) }
+                .firstOrNull { it.isFile }
+                ?.let { runCatching { SubtitleTrack(SubtitleParser.parse(it.readText())) }.getOrNull() }
+                ?.takeIf { !it.isEmpty }
+        }
+    }
     var bookmarksVersion by remember { mutableIntStateOf(0) }
     val bookmarks = remember { prefs.loadBookmarks() }
 
@@ -192,6 +211,24 @@ fun PlayerScreen(
                     )
                 }
         )
+
+        // 外挂字幕覆盖层：样式/延迟来自字幕设置
+        val currentCue = subtitleTrack?.cueAt(positionMs, subtitleSettings.delayMs)
+        if (currentCue != null) {
+            Text(
+                currentCue.text,
+                color = Color(subtitleSettings.textColor),
+                style = TextStyle(
+                    fontSize = (18 * subtitleSettings.textScale).sp,
+                    shadow = if (subtitleSettings.edgeEnabled)
+                        Shadow(Color.Black, Offset(2f, 2f), 4f) else null
+                ),
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = (72 + subtitleSettings.bottomMarginFraction * 200).dp)
+                    .background(Color(subtitleSettings.backgroundColor))
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            )
+        }
 
         if (gestureText.isNotEmpty()) {
             Text(
