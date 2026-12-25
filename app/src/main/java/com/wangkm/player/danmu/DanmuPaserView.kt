@@ -197,7 +197,7 @@ class DanmuPaserView @JvmOverloads constructor(context: Context, attrs: Attribut
 //                VideoLogger.d(TAG,"drawingFinished");
             }
 
-            override fun danmakuShown(danmaku: BaseDanmaku) {
+            fun danmakuShown(danmaku: BaseDanmaku) {
 //                VideoLogger.d(TAG,"danmakuShown:"+danmaku.obj);
             }
 
@@ -276,7 +276,7 @@ class DanmuPaserView @JvmOverloads constructor(context: Context, attrs: Attribut
                 mDanmakuView!!.stop() //停止弹幕
             }
             mDanmakuView!!.stop()
-            mDanmakuView!!.removeAllDanmakus(true)
+            mDanmakuView!!.removeAllDanmakus()
             mDanmakuView!!.release() //释放弹幕资源
             if (null != mQueue) mQueue!!.clear()
             if (null != mParser) mParser!!.release()
