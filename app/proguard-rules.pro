@@ -19,3 +19,5 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+# TFLite GPU delegate optional classes (R8 missing-class warnings)
+-dontwarn org.tensorflow.lite.gpu.**
